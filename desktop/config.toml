@@ -1,0 +1,92 @@
+# Ambilight-Rust Configuration
+
+[leds]
+# Number of LEDs per edge
+top = 48
+right = 19
+bottom = 48
+left = 19
+
+# Starting corner of LED strip (where the data wire connects)
+# Options: top_left, top_right, bottom_right, bottom_left
+start_corner = "bottom_right"
+
+# Direction of LED traversal from start_corner
+# Options: clockwise, counter_clockwise
+direction = "counter_clockwise"
+
+[capture]
+# Percentage of screen edge to capture for color sampling
+top_area = 25
+right_area = 25
+bottom_area = 25
+left_area = 25
+
+# Downscaling factor (higher = faster but less accurate)
+# 10 means 3440x1440 -> 344x144 before processing
+scale_factor = 10
+
+[serial]
+# Serial port settings
+baud_rate = 115200
+timeout_ms = 1000
+
+# Maximum bytes per serial write (USB buffer limit)
+max_chunk_size = 512
+
+# Port auto-discovery regex patterns (checked in order)
+port_patterns = ["usbmodem", "wchusbserial", "usbserial"]
+
+# Optional: Force specific port (uncomment to override auto-discovery)
+# explicit_port = "/dev/cu.usbmodem1101"
+
+[controller]
+# Target frames per second (higher = more responsive but more CPU)
+# With ScreenCaptureKit: 20-30 FPS is optimal, higher values possible
+fps_cap = 20.0
+
+# Maximum idle time before resending last frame to keep LEDs alive
+# Prevents ESP8266 fade-to-black (which happens at 5s if no data received)
+# MUST be < 5.0 seconds (ESP8266 FADE_TIMEOUT)
+# Recommended: 3-4 seconds for safety margin
+# Note: Blending is handled by ESP8266 @ 100 FPS for smooth transitions
+max_idle_time_secs = 4.0
+
+# Zero-frame threshold: send black frame only after N consecutive blacks
+# With ScreenCaptureKit: Reduced to 3 (faster reaction, less relevant since SCK sends 0 FPS on black)
+zero_frame_threshold = 3
+
+# Retry settings for transient errors
+max_capture_retries = 5
+retry_backoff_ms = 100  # Exponential backoff starting value
+
+[display]
+# Display selection and monitoring
+# When enabled, the app will:
+# 1. Automatically find and capture from the specified display (by vendor/model/serial)
+# 2. Pause capture when the display disconnects, resume when it reconnects
+# If disabled, captures from main display (display_id=0)
+enabled = true
+
+# Display identification (get these values by running: cargo run --example display_info)
+# For LG HDR WQHD (3440x1440):
+vendor_number = 7789
+model_number = 30550
+serial_number = 437827
+
+# How often to check if display is connected (seconds)
+check_interval = 5.0
+
+[api]
+# REST API for runtime control (optional)
+enabled = true
+
+# Host address to bind to (use "0.0.0.0" to allow external access)
+host = "127.0.0.1"
+
+# Port for API server
+port = 7865
+
+# Web frontend directory (serves static files if set)
+# Run "npm run build" in ../web/ first, then uncomment:
+web_dir = "../web/dist"

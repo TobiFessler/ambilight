@@ -1,0 +1,19 @@
+# Rust
+/target/
+Cargo.lock
+**/*.rs.bk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Config overrides (optional)
+config.local.toml
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

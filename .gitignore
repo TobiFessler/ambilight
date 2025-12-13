@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# IDEs
+.idea/
+.vscode/
+.claude/
+
+# Build artifacts
+*.app/
