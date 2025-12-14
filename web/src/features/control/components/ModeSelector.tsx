@@ -1,4 +1,4 @@
-import { Monitor, Lightbulb } from "lucide-react"
+import { MonitorIcon, SolidModeIcon } from "@/components/shared/icons"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useSetModeMutation } from "../api/controlApi"
@@ -32,7 +32,7 @@ export function ModeSelector({ mode, disabled }: ModeSelectorProps) {
           aria-label="Ambilight mode"
           className="flex gap-2 px-4"
         >
-          <Monitor className="h-4 w-4" />
+          <MonitorIcon className="h-4 w-4" />
           Ambilight
         </ToggleGroupItem>
         <ToggleGroupItem
@@ -40,7 +40,7 @@ export function ModeSelector({ mode, disabled }: ModeSelectorProps) {
           aria-label="Solid color mode"
           className="flex gap-2 px-4"
         >
-          <Lightbulb className="h-4 w-4" />
+          <SolidModeIcon className="h-4 w-4" />
           Solid
         </ToggleGroupItem>
       </ToggleGroup>

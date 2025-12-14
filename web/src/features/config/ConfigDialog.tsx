@@ -1,5 +1,10 @@
 import { useState } from "react"
-import { Loader2 } from "lucide-react"
+import {
+  LoaderIcon,
+  LedsIcon,
+  DisplayIcon,
+  ConnectionIcon,
+} from "@/components/shared/icons"
 import {
   Dialog,
   DialogContent,
@@ -12,11 +17,14 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LedsConfigTab } from "./components/LedsConfigTab"
 import { DisplayConfigTab } from "./components/DisplayConfigTab"
+import { ConnectionConfigTab } from "./components/ConnectionConfigTab"
 import {
   useGetLedsConfigQuery,
   useGetDisplayConfigQuery,
+  useGetSerialConfigQuery,
   useSetLedsConfigMutation,
   useSetDisplayConfigMutation,
+  useSetSerialConfigMutation,
   useRestartMutation,
 } from "./api/configApi"
 import type {
@@ -24,6 +32,8 @@ import type {
   LedsConfigResponse,
   DisplayConfigRequest,
   DisplayConfigResponse,
+  SerialConfigRequest,
+  SerialConfigResponse,
 } from "./api/types"
 
 interface ConfigDialogProps {
@@ -38,9 +48,11 @@ export function ConfigDialog({ open, onOpenChange }: ConfigDialogProps) {
   )
   const { data: displayConfig, isLoading: displayLoading } =
     useGetDisplayConfigQuery(undefined, { skip: !open })
+  const { data: serialConfig, isLoading: serialLoading } =
+    useGetSerialConfigQuery(undefined, { skip: !open })
 
-  const isLoading = ledsLoading || displayLoading
-  const hasData = ledsConfig && displayConfig
+  const isLoading = ledsLoading || displayLoading || serialLoading
+  const hasData = ledsConfig && displayConfig && serialConfig
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -55,13 +67,14 @@ export function ConfigDialog({ open, onOpenChange }: ConfigDialogProps) {
 
         {isLoading || !hasData ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-[var(--primary)]" />
+            <LoaderIcon className="h-8 w-8 animate-spin text-[var(--primary)]" />
           </div>
         ) : (
           <ConfigForm
             key={open ? "open" : "closed"}
             ledsConfig={ledsConfig}
             displayConfig={displayConfig}
+            serialConfig={serialConfig}
             onClose={() => {
               onOpenChange(false)
             }}
@@ -77,13 +90,21 @@ export function ConfigDialog({ open, onOpenChange }: ConfigDialogProps) {
 interface ConfigFormProps {
   ledsConfig: LedsConfigResponse
   displayConfig: DisplayConfigResponse
+  serialConfig: SerialConfigResponse
   onClose: () => void
 }
 
-function ConfigForm({ ledsConfig, displayConfig, onClose }: ConfigFormProps) {
+function ConfigForm({
+  ledsConfig,
+  displayConfig,
+  serialConfig,
+  onClose,
+}: ConfigFormProps) {
   const [setLedsConfig, { isLoading: savingLeds }] = useSetLedsConfigMutation()
   const [setDisplayConfig, { isLoading: savingDisplay }] =
     useSetDisplayConfigMutation()
+  const [setSerialConfig, { isLoading: savingSerial }] =
+    useSetSerialConfigMutation()
   const [restart, { isLoading: restarting }] = useRestartMutation()
 
   // Initialize directly from props - no useEffect needed
@@ -103,8 +124,12 @@ function ConfigForm({ ledsConfig, displayConfig, onClose }: ConfigFormProps) {
     serial_number: displayConfig.serial_number,
   })
 
+  const [serialForm, setSerialForm] = useState<SerialConfigRequest>({
+    explicit_port: serialConfig.explicit_port,
+  })
+
   const [hasChanges, setHasChanges] = useState(false)
-  const isSaving = savingLeds || savingDisplay || restarting
+  const isSaving = savingLeds || savingDisplay || savingSerial || restarting
 
   const handleLedsChange = (updates: Partial<LedsConfigRequest>) => {
     setLedsForm((prev) => ({ ...prev, ...updates }))
@@ -116,11 +141,17 @@ function ConfigForm({ ledsConfig, displayConfig, onClose }: ConfigFormProps) {
     setHasChanges(true)
   }
 
+  const handleSerialChange = (updates: Partial<SerialConfigRequest>) => {
+    setSerialForm((prev) => ({ ...prev, ...updates }))
+    setHasChanges(true)
+  }
+
   const handleSaveAndRestart = () => {
     void (async () => {
       try {
         await setLedsConfig(ledsForm).unwrap()
         await setDisplayConfig(displayForm).unwrap()
+        await setSerialConfig(serialForm).unwrap()
         await restart().unwrap()
       } catch (error) {
         console.error("Failed to save config:", error)
@@ -132,9 +163,19 @@ function ConfigForm({ ledsConfig, displayConfig, onClose }: ConfigFormProps) {
     <>
       <div className="min-h-0 overflow-hidden">
         <Tabs defaultValue="leds" className="h-full flex flex-col">
-          <TabsList className="grid w-full grid-cols-2 shrink-0">
-            <TabsTrigger value="leds">LEDs</TabsTrigger>
-            <TabsTrigger value="display">Display</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 shrink-0">
+            <TabsTrigger value="leds" className="gap-1.5">
+              <LedsIcon className="h-4 w-4" />
+              LEDs
+            </TabsTrigger>
+            <TabsTrigger value="display" className="gap-1.5">
+              <DisplayIcon className="h-4 w-4" />
+              Display
+            </TabsTrigger>
+            <TabsTrigger value="connection" className="gap-1.5">
+              <ConnectionIcon className="h-4 w-4" />
+              Connection
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="leds" className="mt-4 min-h-0 overflow-y-auto data-[state=active]:flex-1">
             <LedsConfigTab config={ledsForm} onChange={handleLedsChange} />
@@ -143,6 +184,12 @@ function ConfigForm({ ledsConfig, displayConfig, onClose }: ConfigFormProps) {
             <DisplayConfigTab
               config={displayForm}
               onChange={handleDisplayChange}
+            />
+          </TabsContent>
+          <TabsContent value="connection" className="mt-4 min-h-0 overflow-y-auto data-[state=active]:flex-1">
+            <ConnectionConfigTab
+              config={serialForm}
+              onChange={handleSerialChange}
             />
           </TabsContent>
         </Tabs>
@@ -158,7 +205,7 @@ function ConfigForm({ ledsConfig, displayConfig, onClose }: ConfigFormProps) {
         >
           {isSaving ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <LoaderIcon className="mr-2 h-4 w-4 animate-spin" />
               Saving...
             </>
           ) : (

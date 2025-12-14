@@ -61,6 +61,21 @@ export interface DisplayInfo {
   is_main: boolean
 }
 
+// Serial/Connection Configuration
+export interface SerialPortInfo {
+  path: string
+}
+
+export interface SerialConfigResponse {
+  explicit_port: string | null
+  port_patterns: string[]
+  baud_rate: number
+}
+
+export interface SerialConfigRequest {
+  explicit_port: string | null
+}
+
 // Generic
 export interface SuccessResponse {
   success: boolean

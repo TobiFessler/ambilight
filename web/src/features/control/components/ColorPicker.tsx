@@ -1,6 +1,6 @@
 import type { ChangeEvent } from "react"
 import { useState, useEffect } from "react"
-import { Palette } from "lucide-react"
+import { ColorIcon } from "@/components/shared/icons"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { useSetSolidColorMutation } from "../api/controlApi"
@@ -68,7 +68,7 @@ export function ColorPicker({ color, disabled }: ColorPickerProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <Palette className="h-5 w-5 text-[var(--primary)]" />
+        <ColorIcon className="h-5 w-5 text-[var(--primary)]" />
         <Label className="text-base">Solid Color</Label>
       </div>
 

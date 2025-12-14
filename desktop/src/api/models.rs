@@ -145,3 +145,28 @@ pub struct DisplayInfo {
     pub height: u32,
     pub is_main: bool,
 }
+
+// ============================================================
+// Serial Config API Models
+// ============================================================
+
+/// Serial port info for GET /api/serial/ports
+#[derive(Debug, Serialize)]
+pub struct SerialPortInfo {
+    pub path: String,
+}
+
+/// Response for GET /api/config/serial
+#[derive(Debug, Serialize)]
+pub struct SerialConfigResponse {
+    pub explicit_port: Option<String>,
+    pub port_patterns: Vec<String>,
+    pub baud_rate: u32,
+}
+
+/// Request for POST /api/config/serial
+#[derive(Debug, Deserialize)]
+pub struct SerialConfigRequest {
+    /// Set to null/empty to use auto-discovery, or a specific port path
+    pub explicit_port: Option<String>,
+}

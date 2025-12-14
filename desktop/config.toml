@@ -59,7 +59,8 @@ zero_frame_threshold = 3
 
 # Retry settings for transient errors
 max_capture_retries = 5
-retry_backoff_ms = 100  # Exponential backoff starting value
+# Exponential backoff starting value
+retry_backoff_ms = 100
 
 [display]
 # Display selection and monitoring

@@ -25,7 +25,8 @@ use stats::Stats;
 /// Main controller state
 pub struct Controller {
     capture: ScreenCapture,
-    serial: SerialConnection,
+    serial: Option<SerialConnection>,
+    serial_config: crate::config::SerialConfig,
     display_monitor: DisplayMonitor,
     config: ControllerConfig,
     leds_config: LedsConfig,
@@ -54,18 +55,30 @@ impl Controller {
 
         capture.start().context("Failed to start capture backend")?;
 
-        let serial = SerialConnection::new(config.serial.clone())
-            .context("Failed to initialize serial connection")?;
+        // Try to connect to serial port, but don't fail if not found
+        let (serial, initial_serial_state) = match SerialConnection::new(config.serial.clone()) {
+            Ok(conn) => {
+                tracing::info!("Serial port connected on startup");
+                (Some(conn), SerialState::Connected)
+            }
+            Err(e) => {
+                tracing::warn!("Serial port not available on startup: {}. Will retry...", e);
+                (None, SerialState::Disconnected)
+            }
+        };
 
         let frame_handler = FrameHandler::new(config.controller.clone());
+        let mut state = ControllerState::new();
+        state.serial_state = initial_serial_state;
 
         Ok(Self {
             capture,
             serial,
+            serial_config: config.serial,
             display_monitor,
             config: config.controller,
             leds_config: config.leds,
-            state: ControllerState::new(),
+            state,
             stats: Stats::new(),
             frame_handler,
             shared_state,
@@ -208,14 +221,16 @@ impl Controller {
             let black_payload = create_payload(&black_leds);
 
             if self.state.serial_state == SerialState::Connected {
-                match self.serial.send(&black_payload).await {
-                    Ok(_) => {
-                        tracing::debug!("Sent black frame ({} bytes)", black_payload.len());
-                        self.state.last_payload = Some(black_payload);
-                        self.state.last_payload_hash = None;
-                    }
-                    Err(e) => {
-                        tracing::warn!("Failed to send black frame: {}", e);
+                if let Some(ref mut serial) = self.serial {
+                    match serial.send(&black_payload).await {
+                        Ok(_) => {
+                            tracing::debug!("Sent black frame ({} bytes)", black_payload.len());
+                            self.state.last_payload = Some(black_payload);
+                            self.state.last_payload_hash = None;
+                        }
+                        Err(e) => {
+                            tracing::warn!("Failed to send black frame: {}", e);
+                        }
                     }
                 }
             }
@@ -268,17 +283,19 @@ impl Controller {
                 );
 
                 if self.state.serial_state == SerialState::Connected {
-                    let payload_clone = last_payload.clone();
-                    match self.serial.send(&payload_clone).await {
-                        Ok(_) => {
-                            tracing::trace!("Resent {} bytes (keepalive)", payload_clone.len());
-                            self.state.last_send_time = Instant::now();
-                            self.stats.record_send();
-                        }
-                        Err(e) => {
-                            tracing::warn!("Serial resend failed: {}", e);
-                            self.stats.record_error();
-                            self.state.mark_serial_disconnected();
+                    if let Some(ref mut serial) = self.serial {
+                        let payload_clone = last_payload.clone();
+                        match serial.send(&payload_clone).await {
+                            Ok(_) => {
+                                tracing::trace!("Resent {} bytes (keepalive)", payload_clone.len());
+                                self.state.last_send_time = Instant::now();
+                                self.stats.record_send();
+                            }
+                            Err(e) => {
+                                tracing::warn!("Serial resend failed: {}", e);
+                                self.stats.record_error();
+                                self.state.mark_serial_disconnected();
+                            }
                         }
                     }
                 }
@@ -297,18 +314,32 @@ impl Controller {
         }
 
         self.state.mark_serial_reconnecting();
-        tracing::warn!(
-            "Serial disconnected. Attempting reconnection (backoff: {}ms)...",
+        tracing::info!(
+            "Attempting serial connection (backoff: {}ms)...",
             self.state.reconnect_backoff_ms
         );
 
-        match self.serial.reconnect() {
+        // Try to reconnect existing connection or create new one
+        let result = if let Some(ref mut serial) = self.serial {
+            serial.reconnect()
+        } else {
+            // No connection exists, try to create one
+            match SerialConnection::new(self.serial_config.clone()) {
+                Ok(conn) => {
+                    self.serial = Some(conn);
+                    Ok(())
+                }
+                Err(e) => Err(e),
+            }
+        };
+
+        match result {
             Ok(_) => {
-                tracing::info!("Serial reconnected successfully");
+                tracing::info!("Serial connected successfully");
                 self.state.mark_serial_connected();
             }
             Err(e) => {
-                tracing::warn!("Serial reconnection failed: {}. Will retry...", e);
+                tracing::debug!("Serial connection failed: {}. Will retry...", e);
                 self.state.serial_state = SerialState::Disconnected;
                 self.state.last_reconnect_attempt = Instant::now();
                 self.state.increase_reconnect_backoff();
@@ -363,20 +394,22 @@ impl Controller {
         );
 
         if let SendDecision::Send(_) = decision {
-            match self.serial.send(payload).await {
-                Ok(_) => {
-                    tracing::trace!("Sent {} bytes (zero_frame: {})", payload.len(), is_zero);
-                    self.state.last_payload_hash = Some(FrameHandler::hash_payload(payload));
-                    self.state.last_payload = Some(payload.to_vec());
-                    self.state.last_send_time = Instant::now();
-                    self.stats.record_send();
-                }
-                Err(e) => {
-                    tracing::warn!("Serial send failed: {}", e);
-                    self.stats.record_error();
-                    self.state.serial_state = SerialState::Disconnected;
-                    self.state.last_reconnect_attempt = Instant::now();
-                    self.state.reconnect_backoff_ms = RECONNECT_BACKOFF_INITIAL_MS;
+            if let Some(ref mut serial) = self.serial {
+                match serial.send(payload).await {
+                    Ok(_) => {
+                        tracing::trace!("Sent {} bytes (zero_frame: {})", payload.len(), is_zero);
+                        self.state.last_payload_hash = Some(FrameHandler::hash_payload(payload));
+                        self.state.last_payload = Some(payload.to_vec());
+                        self.state.last_send_time = Instant::now();
+                        self.stats.record_send();
+                    }
+                    Err(e) => {
+                        tracing::warn!("Serial send failed: {}", e);
+                        self.stats.record_error();
+                        self.state.serial_state = SerialState::Disconnected;
+                        self.state.last_reconnect_attempt = Instant::now();
+                        self.state.reconnect_backoff_ms = RECONNECT_BACKOFF_INITIAL_MS;
+                    }
                 }
             }
         }

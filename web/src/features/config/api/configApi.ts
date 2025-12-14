@@ -5,6 +5,9 @@ import type {
   DisplayConfigResponse,
   DisplayConfigRequest,
   DisplayInfo,
+  SerialConfigResponse,
+  SerialConfigRequest,
+  SerialPortInfo,
   SuccessResponse,
 } from "./types"
 
@@ -44,6 +47,26 @@ export const configApi = baseApi.injectEndpoints({
       providesTags: ["Displays"],
     }),
 
+    // Serial/Connection Configuration
+    getSerialConfig: builder.query<SerialConfigResponse, void>({
+      query: () => "/config/serial",
+      providesTags: ["SerialConfig"],
+    }),
+    setSerialConfig: builder.mutation<SuccessResponse, SerialConfigRequest>({
+      query: (body) => ({
+        url: "/config/serial",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["SerialConfig"],
+    }),
+
+    // Available Serial Ports
+    getSerialPorts: builder.query<SerialPortInfo[], void>({
+      query: () => "/serial/ports",
+      providesTags: ["SerialPorts"],
+    }),
+
     // Restart
     restart: builder.mutation<SuccessResponse, void>({
       query: () => ({
@@ -60,5 +83,8 @@ export const {
   useGetDisplayConfigQuery,
   useSetDisplayConfigMutation,
   useGetDisplaysQuery,
+  useGetSerialConfigQuery,
+  useSetSerialConfigMutation,
+  useGetSerialPortsQuery,
   useRestartMutation,
 } = configApi

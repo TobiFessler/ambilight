@@ -1,4 +1,4 @@
-import { Power } from "lucide-react"
+import { PowerIcon } from "@/components/shared/icons"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { useSetPowerMutation } from "../api/controlApi"
@@ -17,7 +17,7 @@ export function PowerToggle({ enabled }: PowerToggleProps) {
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <Power
+        <PowerIcon
           className={`h-5 w-5 ${enabled ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"}`}
         />
         <Label htmlFor="power-switch" className="text-base">

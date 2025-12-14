@@ -1,4 +1,4 @@
-import { Sun } from "lucide-react"
+import { BrightnessIcon } from "@/components/shared/icons"
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
 import { useSetBrightnessMutation } from "../api/controlApi"
@@ -27,7 +27,7 @@ export function BrightnessSlider({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Sun className="h-5 w-5 text-[var(--primary)]" />
+          <BrightnessIcon className="h-5 w-5 text-[var(--primary)]" />
           <Label className="text-base">Brightness</Label>
         </div>
         <span className="text-sm text-[var(--muted-foreground)]">

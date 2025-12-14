@@ -8,8 +8,5 @@ export function useIsSafari(): boolean {
 
   // Safari: contains "Safari" but NOT "Chrome" or "Chromium"
   // Chrome on iOS also reports Safari, so we need to check for Chrome
-  const isSafari =
-    /Safari/.test(ua) && !/Chrome/.test(ua) && !/Chromium/.test(ua)
-
-  return isSafari
+  return ua.includes('Safari') && !ua.includes('Chrome') && !ua.includes('Chromium')
 }

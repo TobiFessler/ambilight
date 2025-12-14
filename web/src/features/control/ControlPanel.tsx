@@ -1,4 +1,9 @@
-import { Loader2, Monitor, Usb, Settings } from "lucide-react"
+import {
+  LoaderIcon,
+  MonitorIcon,
+  UsbIcon,
+  SettingsIcon,
+} from "@/components/shared/icons"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,7 +35,7 @@ export function ControlPanel({ onOpenConfig }: ControlPanelProps) {
     return (
       <Card className="w-full max-w-md">
         <CardContent className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-[var(--primary)]" />
+          <LoaderIcon className="h-8 w-8 animate-spin text-[var(--primary)]" />
         </CardContent>
       </Card>
     )
@@ -64,7 +69,7 @@ export function ControlPanel({ onOpenConfig }: ControlPanelProps) {
           <div className="ml-auto flex items-center gap-2">
             <Tooltip>
               <TooltipTrigger>
-                <Monitor
+                <MonitorIcon
                   className={`h-4 w-4 ${statusData.display_connected ? "text-white" : "text-gray-500"}`}
                 />
               </TooltipTrigger>
@@ -76,7 +81,7 @@ export function ControlPanel({ onOpenConfig }: ControlPanelProps) {
             </Tooltip>
             <Tooltip>
               <TooltipTrigger>
-                <Usb
+                <UsbIcon
                   className={`h-4 w-4 ${statusData.serial_connected ? "text-white" : "text-gray-500"}`}
                 />
               </TooltipTrigger>
@@ -94,7 +99,7 @@ export function ControlPanel({ onOpenConfig }: ControlPanelProps) {
                   className="h-6 w-6"
                   onClick={onOpenConfig}
                 >
-                  <Settings className="h-4 w-4" />
+                  <SettingsIcon className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Settings</TooltipContent>

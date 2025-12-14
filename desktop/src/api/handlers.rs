@@ -251,3 +251,62 @@ pub async fn restart() -> Json<SuccessResponse> {
 
     Json(SuccessResponse::with_message("Restarting..."))
 }
+
+// ============================================================
+// Serial Config API Handlers
+// ============================================================
+
+/// GET /api/serial/ports - List available serial ports
+pub async fn get_serial_ports() -> Json<Vec<super::models::SerialPortInfo>> {
+    let ports = crate::serial::list_ports()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|path| super::models::SerialPortInfo { path })
+        .collect();
+    Json(ports)
+}
+
+/// GET /api/config/serial - Get serial configuration
+pub async fn get_serial_config(
+    State(state): State<SharedState>,
+) -> Json<super::models::SerialConfigResponse> {
+    let control = state.read().await;
+    let serial = &control.config.serial;
+
+    Json(super::models::SerialConfigResponse {
+        explicit_port: serial.explicit_port.clone(),
+        port_patterns: serial.port_patterns.clone(),
+        baud_rate: serial.baud_rate,
+    })
+}
+
+/// POST /api/config/serial - Set serial port
+pub async fn set_serial_config(
+    State(state): State<SharedState>,
+    Json(request): Json<super::models::SerialConfigRequest>,
+) -> Result<Json<SuccessResponse>, (StatusCode, Json<ErrorResponse>)> {
+    let mut control = state.write().await;
+
+    // Update explicit_port (empty string becomes None for auto-discovery)
+    control.config.serial.explicit_port = request
+        .explicit_port
+        .filter(|s| !s.is_empty());
+
+    // Save to file
+    if let Err(e) = control.config.save(&control.config_path) {
+        tracing::error!("Failed to save config: {}", e);
+        return Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(ErrorResponse::new(format!("Failed to save config: {}", e))),
+        ));
+    }
+
+    tracing::info!(
+        explicit_port = ?control.config.serial.explicit_port,
+        "Serial config updated via API"
+    );
+
+    Ok(Json(SuccessResponse::with_message(
+        "Config saved. Restart required for changes to take effect.",
+    )))
+}

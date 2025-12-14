@@ -1,11 +1,11 @@
 import {
-  RotateCw,
-  RotateCcw,
-  ArrowUpLeft,
-  ArrowUpRight,
-  ArrowDownLeft,
-  ArrowDownRight,
-} from "lucide-react"
+  RotateCwIcon,
+  RotateCcwIcon,
+  ArrowUpLeftIcon,
+  ArrowUpRightIcon,
+  ArrowDownLeftIcon,
+  ArrowDownRightIcon,
+} from "@/components/shared/icons"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -111,28 +111,28 @@ export function LedsConfigTab({ config, onChange }: LedsConfigTabProps) {
               aria-label="Top Left"
               className="rounded-none rounded-tl-md border-r-0 border-b-0"
             >
-              <ArrowUpLeft className="h-4 w-4" />
+              <ArrowUpLeftIcon className="h-4 w-4" />
             </ToggleGroupItem>
             <ToggleGroupItem
               value={StartCorner.TopRight}
               aria-label="Top Right"
               className="rounded-none rounded-tr-md border-b-0"
             >
-              <ArrowUpRight className="h-4 w-4" />
+              <ArrowUpRightIcon className="h-4 w-4" />
             </ToggleGroupItem>
             <ToggleGroupItem
               value={StartCorner.BottomLeft}
               aria-label="Bottom Left"
               className="rounded-none rounded-bl-md border-r-0"
             >
-              <ArrowDownLeft className="h-4 w-4" />
+              <ArrowDownLeftIcon className="h-4 w-4" />
             </ToggleGroupItem>
             <ToggleGroupItem
               value={StartCorner.BottomRight}
               aria-label="Bottom Right"
               className="rounded-none rounded-br-md"
             >
-              <ArrowDownRight className="h-4 w-4" />
+              <ArrowDownRightIcon className="h-4 w-4" />
             </ToggleGroupItem>
         </ToggleGroup>
       </div>
@@ -159,7 +159,7 @@ export function LedsConfigTab({ config, onChange }: LedsConfigTabProps) {
             aria-label="Clockwise"
             className="flex-1 rounded-r-none border-r-0"
           >
-            <RotateCw className="mr-2 h-4 w-4" />
+            <RotateCwIcon className="mr-2 h-4 w-4" />
             Clockwise
           </ToggleGroupItem>
           <ToggleGroupItem
@@ -167,7 +167,7 @@ export function LedsConfigTab({ config, onChange }: LedsConfigTabProps) {
             aria-label="Counter-Clockwise"
             className="flex-1 rounded-l-none"
           >
-            <RotateCcw className="mr-2 h-4 w-4" />
+            <RotateCcwIcon className="mr-2 h-4 w-4" />
             Counter-CW
           </ToggleGroupItem>
         </ToggleGroup>
