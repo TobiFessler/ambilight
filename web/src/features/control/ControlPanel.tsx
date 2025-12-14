@@ -1,18 +1,23 @@
-import { Loader2, Monitor, Usb } from "lucide-react"
+import { Loader2, Monitor, Usb, Settings } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { Disableable } from "@/components/shared/Disableable"
-import { useGetStatusQuery } from "@/app/api/ambilightApi"
+import { useGetStatusQuery } from "./api/controlApi"
 import { PowerToggle } from "./components/PowerToggle"
 import { BrightnessSlider } from "./components/BrightnessSlider"
 import { ColorPicker } from "./components/ColorPicker"
 import { ModeSelector } from "./components/ModeSelector"
 
-export function ControlPanel() {
+interface ControlPanelProps {
+  onOpenConfig?: () => void
+}
+
+export function ControlPanel({ onOpenConfig }: ControlPanelProps) {
   const {
     data: statusData,
     isLoading,
@@ -80,6 +85,19 @@ export function ControlPanel() {
                   ? "Microcontroller connected"
                   : "Microcontroller not connected"}
               </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={onOpenConfig}
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Settings</TooltipContent>
             </Tooltip>
           </div>
         </CardTitle>

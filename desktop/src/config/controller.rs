@@ -1,9 +1,9 @@
 //! Main controller configuration
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Main controller configuration
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ControllerConfig {
     /// Target frames per second
     pub fps_cap: f64,

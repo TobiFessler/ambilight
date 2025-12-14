@@ -1,45 +1,14 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react"
+import { baseApi } from "@/app/api/baseApi"
+import type {
+  StatusResponse,
+  SuccessResponse,
+  PowerRequest,
+  BrightnessRequest,
+  SolidColorRequest,
+  ModeRequest,
+} from "./types"
 
-export interface StatusResponse {
-  enabled: boolean
-  mode: string
-  brightness: number
-  solid_color: {
-    r: number
-    g: number
-    b: number
-  }
-  serial_connected: boolean
-  display_connected: boolean
-}
-
-export interface SuccessResponse {
-  success: boolean
-  message?: string
-}
-
-export interface PowerRequest {
-  enabled: boolean
-}
-
-export interface BrightnessRequest {
-  value: number
-}
-
-export interface SolidColorRequest {
-  r: number
-  g: number
-  b: number
-}
-
-export interface ModeRequest {
-  mode: "ambilight" | "solid"
-}
-
-export const ambilightApi = createApi({
-  reducerPath: "ambilightApi",
-  baseQuery: fetchBaseQuery({ baseUrl: "/api" }),
-  tagTypes: ["Status"],
+export const controlApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getStatus: builder.query<StatusResponse, void>({
       query: () => "/status",
@@ -86,4 +55,4 @@ export const {
   useSetBrightnessMutation,
   useSetSolidColorMutation,
   useSetModeMutation,
-} = ambilightApi
+} = controlApi

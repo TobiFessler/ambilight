@@ -2,10 +2,15 @@
 //!
 //! Handler functions for each REST API endpoint.
 
+use std::time::Duration;
+
 use super::models::{
-    BrightnessRequest, ColorResponse, ErrorResponse, ModeRequest, PowerRequest, SolidColorRequest,
+    BrightnessRequest, ColorResponse, DisplayConfigRequest, DisplayConfigResponse, ErrorResponse,
+    LedsConfigRequest, LedsConfigResponse, ModeRequest, PowerRequest, SolidColorRequest,
     StatusResponse, SuccessResponse,
 };
+use crate::config::{Direction, LedsConfig, StartCorner};
+use crate::display_monitor::{list_active_displays, DisplayInfo, DisplayMonitorConfig};
 use crate::led::RGB;
 use crate::state::{Mode, SharedState};
 use axum::{extract::State, http::StatusCode, Json};
@@ -82,4 +87,167 @@ pub async fn set_mode(
     control.mode = request.mode;
     tracing::info!(mode = %request.mode, "Mode changed via API");
     Json(SuccessResponse::ok())
+}
+
+// ============================================================
+// Config API Handlers
+// ============================================================
+
+/// GET /api/config/leds - Get LED configuration
+pub async fn get_leds_config(State(state): State<SharedState>) -> Json<LedsConfigResponse> {
+    let control = state.read().await;
+    let leds = &control.config.leds;
+
+    Json(LedsConfigResponse {
+        top: leds.top,
+        right: leds.right,
+        bottom: leds.bottom,
+        left: leds.left,
+        start_corner: leds.start_corner.as_str().to_string(),
+        direction: leds.direction.as_str().to_string(),
+    })
+}
+
+/// POST /api/config/leds - Set LED configuration
+pub async fn set_leds_config(
+    State(state): State<SharedState>,
+    Json(request): Json<LedsConfigRequest>,
+) -> Result<Json<SuccessResponse>, (StatusCode, Json<ErrorResponse>)> {
+    // Validate LED counts
+    if request.top == 0 || request.right == 0 || request.bottom == 0 || request.left == 0 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(ErrorResponse::new("LED counts must be greater than 0")),
+        ));
+    }
+
+    // Parse start corner (snake_case only)
+    let start_corner = match request.start_corner.as_str() {
+        "top_left" => StartCorner::TopLeft,
+        "top_right" => StartCorner::TopRight,
+        "bottom_left" => StartCorner::BottomLeft,
+        "bottom_right" => StartCorner::BottomRight,
+        _ => {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                Json(ErrorResponse::new(
+                    "Invalid start_corner. Use: top_left, top_right, bottom_left, bottom_right",
+                )),
+            ));
+        }
+    };
+
+    // Parse direction (snake_case only)
+    let direction = match request.direction.as_str() {
+        "clockwise" => Direction::Clockwise,
+        "counter_clockwise" => Direction::CounterClockwise,
+        _ => {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                Json(ErrorResponse::new(
+                    "Invalid direction. Use: clockwise, counter_clockwise",
+                )),
+            ));
+        }
+    };
+
+    let mut control = state.write().await;
+    control.config.leds = LedsConfig {
+        top: request.top,
+        right: request.right,
+        bottom: request.bottom,
+        left: request.left,
+        start_corner,
+        direction,
+    };
+
+    // Save to file
+    if let Err(e) = control.config.save(&control.config_path) {
+        tracing::error!("Failed to save config: {}", e);
+        return Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(ErrorResponse::new(format!("Failed to save config: {}", e))),
+        ));
+    }
+
+    tracing::info!(
+        top = request.top,
+        right = request.right,
+        bottom = request.bottom,
+        left = request.left,
+        "LED config updated via API"
+    );
+
+    Ok(Json(SuccessResponse::with_message(
+        "Config saved. Restart required for changes to take effect.",
+    )))
+}
+
+/// GET /api/config/display - Get display configuration
+pub async fn get_display_config(State(state): State<SharedState>) -> Json<DisplayConfigResponse> {
+    let control = state.read().await;
+    let display = &control.config.display;
+
+    Json(DisplayConfigResponse {
+        enabled: display.enabled,
+        vendor_number: display.vendor_number,
+        model_number: display.model_number,
+        serial_number: display.serial_number,
+    })
+}
+
+/// POST /api/config/display - Set display configuration
+pub async fn set_display_config(
+    State(state): State<SharedState>,
+    Json(request): Json<DisplayConfigRequest>,
+) -> Result<Json<SuccessResponse>, (StatusCode, Json<ErrorResponse>)> {
+    let mut control = state.write().await;
+
+    control.config.display = DisplayMonitorConfig {
+        enabled: request.enabled,
+        vendor_number: request.vendor_number,
+        model_number: request.model_number,
+        serial_number: request.serial_number,
+        ..control.config.display.clone()
+    };
+
+    // Save to file
+    if let Err(e) = control.config.save(&control.config_path) {
+        tracing::error!("Failed to save config: {}", e);
+        return Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(ErrorResponse::new(format!("Failed to save config: {}", e))),
+        ));
+    }
+
+    tracing::info!(
+        enabled = request.enabled,
+        vendor = ?request.vendor_number,
+        model = ?request.model_number,
+        serial = ?request.serial_number,
+        "Display config updated via API"
+    );
+
+    Ok(Json(SuccessResponse::with_message(
+        "Config saved. Restart required for changes to take effect.",
+    )))
+}
+
+/// GET /api/displays - List available displays
+pub async fn get_displays() -> Json<Vec<DisplayInfo>> {
+    Json(list_active_displays())
+}
+
+/// POST /api/restart - Restart application
+pub async fn restart() -> Json<SuccessResponse> {
+    tracing::info!("Restart requested via API");
+
+    // Spawn a task to exit after a short delay (allows response to be sent)
+    tokio::spawn(async {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        tracing::info!("Exiting for restart...");
+        std::process::exit(0); // LaunchAgent will restart us (KeepAlive)
+    });
+
+    Json(SuccessResponse::with_message("Restarting..."))
 }

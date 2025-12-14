@@ -35,11 +35,19 @@ pub async fn start_server(host: &str, port: u16, state: SharedState) -> anyhow::
 
     // API routes with embedded frontend fallback
     let app = Router::new()
+        // Runtime control
         .route("/api/status", get(handlers::get_status))
         .route("/api/power", post(handlers::set_power))
         .route("/api/brightness", post(handlers::set_brightness))
         .route("/api/solid-color", post(handlers::set_solid_color))
         .route("/api/mode", post(handlers::set_mode))
+        // Configuration
+        .route("/api/config/leds", get(handlers::get_leds_config))
+        .route("/api/config/leds", post(handlers::set_leds_config))
+        .route("/api/config/display", get(handlers::get_display_config))
+        .route("/api/config/display", post(handlers::set_display_config))
+        .route("/api/displays", get(handlers::get_displays))
+        .route("/api/restart", post(handlers::restart))
         .fallback(embedded::serve_embedded)
         .layer(cors)
         .with_state(state);

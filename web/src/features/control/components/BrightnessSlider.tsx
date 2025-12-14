@@ -1,7 +1,7 @@
 import { Sun } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
-import { useSetBrightnessMutation } from "@/app/api/ambilightApi"
+import { useSetBrightnessMutation } from "../api/controlApi"
 
 interface BrightnessSliderProps {
   brightness: number

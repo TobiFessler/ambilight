@@ -94,6 +94,10 @@ if launchctl list 2>/dev/null | grep -q "com.ambilight.rust"; then
     echo "  Stop:         launchctl unload $PLIST_DEST"
     echo "  Start:        launchctl load $PLIST_DEST"
     echo "  Uninstall:    ./uninstall.sh"
+    echo ""
+    echo "Opening Web UI in Safari..."
+    echo "(Tip: Add to Dock via File > Add to Dock)"
+    open -a Safari "http://127.0.0.1:7865"
 else
     echo -e "${RED}Failed to start service${NC}"
     echo "Check logs at: $LOG_DIR/ambilight-rust.error.log"

@@ -5,6 +5,7 @@
 .idea/
 .vscode/
 .claude/
+.playwright-mcp/
 
 # Build artifacts
 *.app/

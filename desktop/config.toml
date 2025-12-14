@@ -10,10 +10,7 @@ left = 19
 # Starting corner of LED strip (where the data wire connects)
 # Options: top_left, top_right, bottom_right, bottom_left
 start_corner = "bottom_right"
-
-# Direction of LED traversal from start_corner
-# Options: clockwise, counter_clockwise
-direction = "counter_clockwise"
+direction = "clockwise"
 
 [capture]
 # Percentage of screen edge to capture for color sampling
@@ -35,7 +32,11 @@ timeout_ms = 1000
 max_chunk_size = 512
 
 # Port auto-discovery regex patterns (checked in order)
-port_patterns = ["usbmodem", "wchusbserial", "usbserial"]
+port_patterns = [
+    "usbmodem",
+    "wchusbserial",
+    "usbserial",
+]
 
 # Optional: Force specific port (uncomment to override auto-discovery)
 # explicit_port = "/dev/cu.usbmodem1101"

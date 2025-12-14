@@ -8,7 +8,7 @@ mod controller;
 mod serial;
 mod validation;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 use crate::display_monitor::DisplayMonitorConfig;
@@ -24,7 +24,7 @@ pub use serial::SerialConfig;
 pub use crate::led::{Direction, StartCorner, StripConfig as LedsConfig};
 
 /// Top-level configuration structure
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Config {
     #[serde(alias = "leds")]
     pub leds: LedsConfig,
@@ -48,6 +48,22 @@ impl Config {
 
         config.validate()?;
         Ok(config)
+    }
+
+    /// Save configuration to a TOML file (atomic write)
+    pub fn save(&self, path: &Path) -> Result<(), ConfigError> {
+        let toml_str =
+            toml::to_string_pretty(self).map_err(|e| ConfigError::ParseError(e.to_string()))?;
+
+        // Atomic write: write to temp file, then rename
+        let temp_path = path.with_extension("toml.tmp");
+        std::fs::write(&temp_path, &toml_str)
+            .map_err(|e| ConfigError::ParseError(format!("Failed to write config: {}", e)))?;
+
+        std::fs::rename(&temp_path, path)
+            .map_err(|e| ConfigError::ParseError(format!("Failed to rename config: {}", e)))?;
+
+        Ok(())
     }
 }
 

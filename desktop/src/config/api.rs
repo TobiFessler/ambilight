@@ -1,9 +1,9 @@
 //! REST API configuration
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// REST API configuration
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ApiConfig {
     /// Enable REST API server
     #[serde(default)]

@@ -88,3 +88,60 @@ impl ErrorResponse {
         }
     }
 }
+
+// ============================================================
+// Config API Models
+// ============================================================
+
+/// Response for GET /api/config/leds
+#[derive(Debug, Serialize)]
+pub struct LedsConfigResponse {
+    pub top: u16,
+    pub right: u16,
+    pub bottom: u16,
+    pub left: u16,
+    pub start_corner: String,
+    pub direction: String,
+}
+
+/// Request for POST /api/config/leds
+#[derive(Debug, Deserialize)]
+pub struct LedsConfigRequest {
+    pub top: u16,
+    pub right: u16,
+    pub bottom: u16,
+    pub left: u16,
+    pub start_corner: String,
+    pub direction: String,
+}
+
+/// Response for GET /api/config/display
+#[derive(Debug, Serialize)]
+pub struct DisplayConfigResponse {
+    pub enabled: bool,
+    pub vendor_number: Option<u32>,
+    pub model_number: Option<u32>,
+    pub serial_number: Option<u32>,
+}
+
+/// Request for POST /api/config/display
+#[derive(Debug, Deserialize)]
+pub struct DisplayConfigRequest {
+    pub enabled: bool,
+    pub vendor_number: Option<u32>,
+    pub model_number: Option<u32>,
+    pub serial_number: Option<u32>,
+}
+
+/// Display info for GET /api/displays
+#[derive(Debug, Serialize)]
+pub struct DisplayInfo {
+    pub id: u32,
+    pub name: String,
+    pub vendor_number: u32,
+    pub model_number: u32,
+    pub serial_number: u32,
+    pub width: u32,
+    pub height: u32,
+    pub is_main: bool,
+}

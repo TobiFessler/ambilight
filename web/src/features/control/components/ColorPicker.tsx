@@ -3,7 +3,7 @@ import { useState, useEffect } from "react"
 import { Palette } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
-import { useSetSolidColorMutation } from "@/app/api/ambilightApi"
+import { useSetSolidColorMutation } from "../api/controlApi"
 import { cn } from "@/lib/utils"
 
 interface RGB {

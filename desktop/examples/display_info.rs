@@ -2,6 +2,7 @@
 //!
 //! Lists all connected displays with their identifiers
 
+use ambilight_rust::display_monitor::get_display_name;
 use core_graphics::display::CGDisplay;
 
 fn main() {
@@ -14,8 +15,11 @@ fn main() {
             for (i, &display_id) in displays.iter().enumerate() {
                 let display = CGDisplay::new(display_id);
                 let is_main = display_id == CGDisplay::main().id;
+                let name = get_display_name(display_id)
+                    .unwrap_or_else(|| format!("Display {}", display_id));
 
                 println!("Display {} {}:", i, if is_main { "(MAIN)" } else { "" });
+                println!("  Name:           {}", name);
                 println!("  Display ID:     {}", display_id);
                 println!(
                     "  Resolution:     {}x{}",

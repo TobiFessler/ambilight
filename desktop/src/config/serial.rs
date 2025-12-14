@@ -1,9 +1,9 @@
 //! Serial port configuration
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Serial port configuration
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SerialConfig {
     /// Baud rate for serial communication
     pub baud_rate: u32,

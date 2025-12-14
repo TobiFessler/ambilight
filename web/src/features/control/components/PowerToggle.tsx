@@ -1,7 +1,7 @@
 import { Power } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { useSetPowerMutation } from "@/app/api/ambilightApi"
+import { useSetPowerMutation } from "../api/controlApi"
 
 interface PowerToggleProps {
   enabled: boolean

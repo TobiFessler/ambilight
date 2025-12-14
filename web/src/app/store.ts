@@ -1,13 +1,17 @@
 import { configureStore } from "@reduxjs/toolkit"
 import { setupListeners } from "@reduxjs/toolkit/query"
-import { ambilightApi } from "./api/ambilightApi"
+import { baseApi } from "./api/baseApi"
+
+// Import feature APIs to register their endpoints
+import "@/features/control/api/controlApi"
+import "@/features/config/api/configApi"
 
 export const store = configureStore({
   reducer: {
-    [ambilightApi.reducerPath]: ambilightApi.reducer,
+    [baseApi.reducerPath]: baseApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(ambilightApi.middleware),
+    getDefaultMiddleware().concat(baseApi.middleware),
 })
 
 setupListeners(store.dispatch)

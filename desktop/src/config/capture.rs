@@ -1,9 +1,9 @@
 //! Screen capture configuration
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Screen capture configuration
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CaptureConfig {
     /// Percentage of top edge to capture (1-100)
     pub top_area: u8,

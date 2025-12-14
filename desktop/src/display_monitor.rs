@@ -2,8 +2,87 @@
 //!
 //! Tracks a specific display and pauses capture when it's disconnected.
 
+use core_foundation::base::{CFTypeRef, TCFType};
+use core_foundation::dictionary::{CFDictionary, CFDictionaryRef};
+use core_foundation::string::{CFString, CFStringRef};
 use core_graphics::display::CGDisplay;
 use serde::{Deserialize, Serialize};
+
+// CoreDisplay private API for display info
+#[link(name = "CoreDisplay", kind = "framework")]
+extern "C" {
+    fn CoreDisplay_DisplayCreateInfoDictionary(display_id: u32) -> CFDictionaryRef;
+}
+
+// Core Foundation dictionary value lookup
+#[link(name = "CoreFoundation", kind = "framework")]
+extern "C" {
+    fn CFDictionaryGetValue(dict: CFDictionaryRef, key: CFTypeRef) -> CFTypeRef;
+}
+
+/// Get the localized display name from CoreDisplay
+pub fn get_display_name(display_id: u32) -> Option<String> {
+    // Check if it's the built-in display
+    let display = CGDisplay::new(display_id);
+    if display.is_builtin() {
+        return Some("Built-in Display".to_string());
+    }
+
+    unsafe {
+        let info_dict = CoreDisplay_DisplayCreateInfoDictionary(display_id);
+        if info_dict.is_null() {
+            return None;
+        }
+
+        // Look for "DisplayProductName" key
+        let product_name_key = CFString::from_static_string("DisplayProductName");
+        let names_dict_ptr = CFDictionaryGetValue(
+            info_dict,
+            product_name_key.as_concrete_TypeRef() as CFTypeRef,
+        );
+
+        if names_dict_ptr.is_null() {
+            core_foundation::base::CFRelease(info_dict as *const _);
+            return None;
+        }
+
+        // The value is a dictionary with localized names (e.g., "en_US" -> "LG HDR WQHD")
+        let names_dict: CFDictionary<CFString, CFString> =
+            CFDictionary::wrap_under_get_rule(names_dict_ptr as CFDictionaryRef);
+
+        // Get keys and values
+        let (keys, values) = names_dict.get_keys_and_values();
+
+        // Try to find English name first, then fall back to first available
+        let mut result: Option<String> = None;
+        let mut fallback: Option<String> = None;
+
+        for (key_ptr, value_ptr) in keys.iter().zip(values.iter()) {
+            let key = CFString::wrap_under_get_rule(*key_ptr as CFStringRef);
+            let value = CFString::wrap_under_get_rule(*value_ptr as CFStringRef);
+            let key_str = key.to_string();
+            let value_str = value.to_string();
+
+            // Prefer en_US
+            if key_str == "en_US" {
+                result = Some(value_str);
+                break;
+            }
+            // Fall back to any English locale
+            if key_str.starts_with("en") && result.is_none() {
+                result = Some(value_str.clone());
+            }
+            // Keep first value as ultimate fallback
+            if fallback.is_none() {
+                fallback = Some(value_str);
+            }
+        }
+
+        core_foundation::base::CFRelease(info_dict as *const _);
+
+        result.or(fallback)
+    }
+}
 
 /// Display identification configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -186,6 +265,54 @@ impl DisplayMonitor {
             }
         }
     }
+}
+
+/// Information about an active display
+#[derive(Debug, Clone, Serialize)]
+pub struct DisplayInfo {
+    pub id: u32,
+    pub name: String,
+    pub vendor_number: u32,
+    pub model_number: u32,
+    pub serial_number: u32,
+    pub width: u32,
+    pub height: u32,
+    pub is_main: bool,
+}
+
+/// List all active displays
+pub fn list_active_displays() -> Vec<DisplayInfo> {
+    let mut result = Vec::new();
+
+    match CGDisplay::active_displays() {
+        Ok(displays) => {
+            let main_id = CGDisplay::main().id;
+
+            for &display_id in &displays {
+                let disp = CGDisplay::new(display_id);
+
+                // Get display name from IOKit, fall back to generic name
+                let name = get_display_name(display_id)
+                    .unwrap_or_else(|| format!("Display {}", display_id));
+
+                result.push(DisplayInfo {
+                    id: display_id,
+                    name,
+                    vendor_number: disp.vendor_number(),
+                    model_number: disp.model_number(),
+                    serial_number: disp.serial_number(),
+                    width: disp.pixels_wide() as u32,
+                    height: disp.pixels_high() as u32,
+                    is_main: display_id == main_id,
+                });
+            }
+        }
+        Err(e) => {
+            tracing::warn!("Failed to list active displays: {:?}", e);
+        }
+    }
+
+    result
 }
 
 #[cfg(test)]

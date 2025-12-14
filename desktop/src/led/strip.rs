@@ -2,10 +2,10 @@
 //!
 //! Defines how LEDs are arranged around the screen.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Starting corner for LED strip
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StartCorner {
     TopLeft,
@@ -15,13 +15,37 @@ pub enum StartCorner {
     BottomLeft,
 }
 
+impl StartCorner {
+    /// Returns the snake_case string representation
+    #[inline]
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            Self::TopLeft => "top_left",
+            Self::TopRight => "top_right",
+            Self::BottomRight => "bottom_right",
+            Self::BottomLeft => "bottom_left",
+        }
+    }
+}
+
 /// Direction of LED strip traversal
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Direction {
     #[default]
     Clockwise,
     CounterClockwise,
+}
+
+impl Direction {
+    /// Returns the snake_case string representation
+    #[inline]
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            Self::Clockwise => "clockwise",
+            Self::CounterClockwise => "counter_clockwise",
+        }
+    }
 }
 
 /// Screen edge identifier
@@ -42,7 +66,7 @@ impl Edge {
 }
 
 /// LED strip layout configuration
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct StripConfig {
     /// Number of LEDs on top edge
     pub top: u16,

@@ -52,8 +52,14 @@ async fn main() -> anyhow::Result<()> {
         return list_ports_and_exit();
     }
 
-    let mut config = Config::load(&cli.config)
-        .with_context(|| format!("Failed to load configuration from {:?}", cli.config))?;
+    // Get absolute config path for later save operations
+    let config_path = cli
+        .config
+        .canonicalize()
+        .unwrap_or_else(|_| cli.config.clone());
+
+    let mut config = Config::load(&config_path)
+        .with_context(|| format!("Failed to load configuration from {:?}", config_path))?;
     if let Some(port) = cli.port {
         tracing::info!("Overriding serial port from CLI: {}", port);
         config.serial.explicit_port = Some(port);
@@ -81,7 +87,7 @@ async fn main() -> anyhow::Result<()> {
     );
 
     // Create shared state for API and controller communication
-    let shared_state = new_shared_state();
+    let shared_state = new_shared_state(config_path, config.clone());
 
     // Start API server if enabled
     if config.api.enabled {
