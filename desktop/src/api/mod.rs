@@ -1,8 +1,9 @@
 //! REST API server
 //!
 //! Optional HTTP server for runtime control of the ambilight system.
-//! Can also serve the web frontend if configured.
+//! Serves the embedded web frontend.
 
+mod embedded;
 mod handlers;
 mod models;
 
@@ -12,22 +13,15 @@ use axum::{
     routing::{get, post},
     Router,
 };
-use std::path::Path;
 use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
-use tower_http::services::{ServeDir, ServeFile};
 
 /// Start the REST API server
 ///
 /// Binds to the specified host:port and serves the API endpoints.
-/// If web_dir is provided, also serves static files for the web frontend.
+/// Also serves the embedded web frontend.
 /// This function runs until the server is shut down.
-pub async fn start_server(
-    host: &str,
-    port: u16,
-    state: SharedState,
-    web_dir: Option<&str>,
-) -> anyhow::Result<()> {
+pub async fn start_server(host: &str, port: u16, state: SharedState) -> anyhow::Result<()> {
     // CORS restricted to localhost origins (local-only service)
     let cors = CorsLayer::new()
         .allow_origin([
@@ -39,33 +33,16 @@ pub async fn start_server(
         .allow_methods([Method::GET, Method::POST])
         .allow_headers(tower_http::cors::Any);
 
-    // API routes
-    let api_routes = Router::new()
+    // API routes with embedded frontend fallback
+    let app = Router::new()
         .route("/api/status", get(handlers::get_status))
         .route("/api/power", post(handlers::set_power))
         .route("/api/brightness", post(handlers::set_brightness))
         .route("/api/solid-color", post(handlers::set_solid_color))
         .route("/api/mode", post(handlers::set_mode))
+        .fallback(embedded::serve_embedded)
         .layer(cors)
         .with_state(state);
-
-    // Combine with static file serving if web_dir is configured
-    let app = if let Some(dir) = web_dir {
-        let web_path = Path::new(dir);
-        if web_path.exists() {
-            let index_path = web_path.join("index.html");
-            let serve_dir = ServeDir::new(dir).not_found_service(ServeFile::new(&index_path));
-
-            tracing::info!("Serving web frontend from: {}", dir);
-
-            api_routes.fallback_service(serve_dir)
-        } else {
-            tracing::warn!("Web directory not found: {} - frontend disabled", dir);
-            api_routes
-        }
-    } else {
-        api_routes
-    };
 
     let addr = format!("{}:{}", host, port);
     let listener = TcpListener::bind(&addr).await?;

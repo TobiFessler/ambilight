@@ -14,9 +14,6 @@ pub struct ApiConfig {
     /// Port to listen on
     #[serde(default = "default_api_port")]
     pub port: u16,
-    /// Path to web frontend directory (serves static files if set)
-    #[serde(default)]
-    pub web_dir: Option<String>,
 }
 
 fn default_api_host() -> String {
@@ -33,7 +30,6 @@ impl Default for ApiConfig {
             enabled: false,
             host: default_api_host(),
             port: default_api_port(),
-            web_dir: None,
         }
     }
 }

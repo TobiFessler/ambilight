@@ -86,7 +86,3 @@ host = "127.0.0.1"
 
 # Port for API server
 port = 7865
-
-# Web frontend directory (serves static files if set)
-# Run "npm run build" in ../web/ first, then uncomment:
-web_dir = "../web/dist"

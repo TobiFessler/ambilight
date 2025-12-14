@@ -88,11 +88,8 @@ async fn main() -> anyhow::Result<()> {
         let api_state = shared_state.clone();
         let api_host = config.api.host.clone();
         let api_port = config.api.port;
-        let web_dir = config.api.web_dir.clone();
         tokio::spawn(async move {
-            if let Err(e) =
-                api::start_server(&api_host, api_port, api_state, web_dir.as_deref()).await
-            {
+            if let Err(e) = api::start_server(&api_host, api_port, api_state).await {
                 tracing::error!("API server error: {}", e);
             }
         });
