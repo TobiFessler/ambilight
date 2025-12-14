@@ -22,6 +22,12 @@ cargo fmt                                          # Format
 ./scripts/restart.sh                               # Restart service
 launchctl list | grep ambilight                    # Check status
 tail -f ~/Library/Logs/ambilight-rust.log          # Monitor logs
+
+# Installation (for development)
+./scripts/install.sh                               # Build + install as service
+
+# Release
+./scripts/release.sh                               # Create release tarball
 ```
 
 **IMPORTANT**: Stop the LaunchAgent before manual testing! Otherwise serial port is busy.
@@ -182,3 +188,57 @@ The primary capture backend uses Objective-C ScreenCaptureKit (macOS 12.3+) via 
 - SCK sends 0 FPS on static content - handle with timeout
 
 See [docs/SCREENCAPTUREKIT.md](docs/SCREENCAPTUREKIT.md) for full FFI documentation.
+
+## Release Process
+
+### Creating a Release
+
+```bash
+# 1. Build release tarball (builds frontend + binary)
+./scripts/release.sh
+
+# Output: release/ambilight-v0.1.0-macos-arm64.tar.gz
+```
+
+The script automatically:
+- Builds the React frontend (`npm run build`)
+- Builds the Rust binary (`cargo build --release`)
+- Packages everything into a distributable tarball
+
+### Publishing to GitHub
+
+```bash
+# 1. Update version in Cargo.toml
+# 2. Commit changes
+git add -A && git commit -m "Release v0.1.0"
+
+# 3. Create and push tag
+git tag v0.1.0
+git push origin main --tags
+
+# 4. Create GitHub release and upload tarball
+gh release create v0.1.0 release/ambilight-v0.1.0-macos-arm64.tar.gz \
+  --title "v0.1.0" \
+  --notes "Initial release"
+```
+
+### Release Contents
+
+```
+ambilight-v0.1.0-macos-arm64/
+├── ambilight-rust      # Binary (with embedded frontend)
+├── config.toml         # Default configuration
+├── install.sh          # User installer
+├── uninstall.sh        # Uninstaller
+└── plist.template      # LaunchAgent template
+```
+
+### Distribution Files
+
+| File | Purpose |
+|------|---------|
+| `distribution/install.sh` | Release installer (copied to tarball) |
+| `distribution/uninstall.sh` | Release uninstaller |
+| `distribution/plist.template` | LaunchAgent template with placeholders |
+| `scripts/install.sh` | Developer installer (builds + installs) |
+| `scripts/release.sh` | Creates release tarball |

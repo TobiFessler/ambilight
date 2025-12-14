@@ -22,27 +22,89 @@ DIY Ambilight for macOS. Captures screen edge colors and displays them on LED st
 | [firmware/](firmware/) | ESP8266 LED controller (PlatformIO) | [README](firmware/README.md) |
 | [web/](web/) | Control dashboard (React) | [README](web/README.md) |
 
-## Getting Started
+## Installation
 
-### 1. Hardware Setup
+### Quick Start (Pre-built Release)
+
+1. **Download** the latest release for your Mac:
+   - [Releases](https://github.com/TobiFessler/ambilight/releases)
+   - Choose `ambilight-vX.X.X-macos-arm64.tar.gz` (Apple Silicon) or `-x64` (Intel)
+
+2. **Install**:
+   ```bash
+   tar xzf ambilight-v*.tar.gz
+   cd ambilight-v*
+   ./install.sh
+   ```
+
+3. **Grant permissions** when prompted:
+   - Screen Recording (required for capture)
+   - The installer will ask for sudo password
+
+4. **Done!** The service starts automatically at login.
+
+### Installed Files
+
+| Path | Description |
+|------|-------------|
+| `/usr/local/bin/ambilight-rust` | Binary |
+| `~/.config/ambilight/config.toml` | Configuration |
+| `~/Library/LaunchAgents/com.ambilight.rust.plist` | Auto-start service |
+| `~/Library/Logs/ambilight-rust.log` | Logs |
+
+### Useful Commands
+
+```bash
+# View logs
+tail -f ~/Library/Logs/ambilight-rust.log
+
+# Stop service
+launchctl unload ~/Library/LaunchAgents/com.ambilight.rust.plist
+
+# Start service
+launchctl load ~/Library/LaunchAgents/com.ambilight.rust.plist
+
+# Uninstall
+./uninstall.sh
+```
+
+### Web Dashboard
+
+Open http://127.0.0.1:7865 to control brightness, colors, and modes.
+
+## Hardware Setup
 
 See [firmware/README.md](firmware/README.md) for:
 - Required components (ESP8266, APA102 LEDs, power supply)
 - Wiring diagram
 - Flashing the firmware
 
-### 2. Desktop App
+## Configuration
 
-See [desktop/README.md](desktop/README.md) for:
-- Building and running the capture app
-- Configuration options
-- Installing as background service
+Edit `~/.config/ambilight/config.toml`:
 
-### 3. Web Dashboard (Optional)
+```toml
+[leds]
+top = 48      # LEDs on top edge
+right = 19   # LEDs on right edge
+bottom = 48  # LEDs on bottom edge
+left = 19    # LEDs on left edge
 
-See [web/README.md](web/README.md) for:
-- Running the control panel
-- Available controls (brightness, color modes)
+[serial]
+port_patterns = ["usbmodem", "wchusbserial"]  # Auto-detect ESP8266
+
+[controller]
+fps_cap = 20.0  # Target refresh rate
+```
+
+Restart the service after changes.
+
+## Building from Source
+
+See component READMEs for build instructions:
+- [desktop/](desktop/) - macOS capture app (Rust)
+- [firmware/](firmware/) - ESP8266 controller (PlatformIO)
+- [web/](web/) - Control dashboard (React)
 
 ## Requirements
 
