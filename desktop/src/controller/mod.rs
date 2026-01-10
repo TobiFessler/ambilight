@@ -102,7 +102,17 @@ impl Controller {
             let mode = control.mode;
             let brightness = control.brightness;
             let solid_color = control.solid_color;
+            let serial_release_requested = control.serial_release_requested;
             drop(control);
+
+            // Immediately release serial port if requested (for firmware updates)
+            if serial_release_requested && self.serial.is_some() {
+                tracing::info!("Releasing serial port for firmware update");
+                self.serial = None;
+                self.state.serial_state = SerialState::Disconnected;
+                let display_connected = self.display_monitor.check_connected();
+                self.update_connection_status(false, display_connected).await;
+            }
 
             // Handle power off: send black to LEDs immediately
             if !enabled {
@@ -236,6 +246,7 @@ impl Controller {
             }
             self.state.was_enabled = false;
         }
+
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
 
@@ -251,8 +262,14 @@ impl Controller {
 
     /// Handle display reconnection, returns true if successfully reconnected
     async fn handle_display_reconnected(&mut self) -> bool {
-        tracing::info!("Display reconnected - restarting capture backend...");
+        tracing::info!("Display reconnected - waiting for ScreenCaptureKit initialization...");
+
+        // Wait for macOS to fully initialize the display before restarting SCK
+        // CGDisplay API sees the display before ScreenCaptureKit does
+        tokio::time::sleep(Duration::from_secs(2)).await;
+
         let display_id = self.display_monitor.get_display_id_or_default();
+        tracing::info!("Restarting capture backend (display_id={})...", display_id);
 
         match self.capture.restart(display_id, self.config.fps_cap) {
             Ok(_) => {
@@ -306,6 +323,13 @@ impl Controller {
     /// Try to reconnect serial port
     #[tracing::instrument(skip(self), level = "debug")]
     async fn try_reconnect(&mut self) {
+        // Skip reconnect if user released port for firmware update
+        let control = self.shared_state.read().await;
+        if control.serial_release_requested {
+            return;
+        }
+        drop(control);
+
         let elapsed = self.state.last_reconnect_attempt.elapsed();
         let backoff = Duration::from_millis(self.state.reconnect_backoff_ms);
 

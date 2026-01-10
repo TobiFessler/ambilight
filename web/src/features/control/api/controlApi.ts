@@ -46,6 +46,20 @@ export const controlApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Status"],
     }),
+    releaseSerial: builder.mutation<SuccessResponse, void>({
+      query: () => ({
+        url: "/serial/release",
+        method: "POST",
+      }),
+      invalidatesTags: ["Status"],
+    }),
+    acquireSerial: builder.mutation<SuccessResponse, void>({
+      query: () => ({
+        url: "/serial/acquire",
+        method: "POST",
+      }),
+      invalidatesTags: ["Status"],
+    }),
   }),
 })
 
@@ -55,4 +69,6 @@ export const {
   useSetBrightnessMutation,
   useSetSolidColorMutation,
   useSetModeMutation,
+  useReleaseSerialMutation,
+  useAcquireSerialMutation,
 } = controlApi

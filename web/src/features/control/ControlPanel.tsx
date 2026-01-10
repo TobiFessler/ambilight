@@ -108,7 +108,10 @@ export function ControlPanel({ onOpenConfig }: ControlPanelProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <PowerToggle enabled={statusData.enabled} />
+        <PowerToggle
+          enabled={statusData.enabled}
+          serialReleaseRequested={statusData.serial_release_requested}
+        />
 
         <Disableable disabled={disabled}>
           <ModeSelector mode={statusData.mode} disabled={disabled} />

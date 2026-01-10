@@ -9,6 +9,7 @@ export interface StatusResponse {
     b: number
   }
   serial_connected: boolean
+  serial_release_requested: boolean
   display_connected: boolean
 }
 

@@ -50,6 +50,8 @@ pub async fn start_server(host: &str, port: u16, state: SharedState) -> anyhow::
         .route("/api/config/serial", post(handlers::set_serial_config))
         .route("/api/displays", get(handlers::get_displays))
         .route("/api/serial/ports", get(handlers::get_serial_ports))
+        .route("/api/serial/release", post(handlers::release_serial))
+        .route("/api/serial/acquire", post(handlers::acquire_serial))
         .route("/api/restart", post(handlers::restart))
         .fallback(embedded::serve_embedded)
         .layer(cors)

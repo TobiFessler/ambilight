@@ -17,3 +17,6 @@ config.local.toml
 *.swp
 *.swo
 *~
+
+# Release artifacts
+/release/

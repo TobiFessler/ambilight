@@ -20,6 +20,8 @@ pub struct ControlState {
     pub solid_color: RGB,
     /// Whether the serial connection to microcontroller is active
     pub serial_connected: bool,
+    /// Whether the user requested to release the serial port (for firmware updates)
+    pub serial_release_requested: bool,
     /// Whether the display is connected
     pub display_connected: bool,
     /// Path to config file (for save operations)
@@ -37,6 +39,7 @@ impl ControlState {
             brightness: 1.0,
             solid_color: RGB::new(255, 255, 255),
             serial_connected: false,
+            serial_release_requested: false,
             display_connected: false,
             config_path,
             config,

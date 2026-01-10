@@ -28,6 +28,7 @@ pub async fn get_status(State(state): State<SharedState>) -> Json<StatusResponse
             b: control.solid_color.b,
         },
         serial_connected: control.serial_connected,
+        serial_release_requested: control.serial_release_requested,
         display_connected: control.display_connected,
     })
 }
@@ -309,4 +310,22 @@ pub async fn set_serial_config(
     Ok(Json(SuccessResponse::with_message(
         "Config saved. Restart required for changes to take effect.",
     )))
+}
+
+/// POST /api/serial/release - Release serial port for firmware updates
+/// Also disables power to ensure clean disconnect
+pub async fn release_serial(State(state): State<SharedState>) -> Json<SuccessResponse> {
+    let mut control = state.write().await;
+    control.enabled = false;
+    control.serial_release_requested = true;
+    tracing::info!("Serial port release requested via API (power disabled)");
+    Json(SuccessResponse::ok())
+}
+
+/// POST /api/serial/acquire - Re-acquire serial port after firmware update
+pub async fn acquire_serial(State(state): State<SharedState>) -> Json<SuccessResponse> {
+    let mut control = state.write().await;
+    control.serial_release_requested = false;
+    tracing::info!("Serial port acquire requested via API");
+    Json(SuccessResponse::ok())
 }

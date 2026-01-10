@@ -13,6 +13,7 @@ pub struct StatusResponse {
     pub brightness: f32,
     pub solid_color: ColorResponse,
     pub serial_connected: bool,
+    pub serial_release_requested: bool,
     pub display_connected: bool,
 }
 
