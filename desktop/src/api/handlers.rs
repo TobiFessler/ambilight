@@ -7,7 +7,7 @@ use std::time::Duration;
 use super::models::{
     BrightnessRequest, ColorResponse, DisplayConfigRequest, DisplayConfigResponse, ErrorResponse,
     LedsConfigRequest, LedsConfigResponse, ModeRequest, PowerRequest, SolidColorRequest,
-    StatusResponse, SuccessResponse,
+    StandingDeskRequest, StatusResponse, SuccessResponse,
 };
 use crate::config::{Direction, LedsConfig, StartCorner};
 use crate::display_monitor::{list_active_displays, DisplayInfo, DisplayMonitorConfig};
@@ -27,6 +27,7 @@ pub async fn get_status(State(state): State<SharedState>) -> Json<StatusResponse
             g: control.solid_color.g,
             b: control.solid_color.b,
         },
+        standing_desk_mode: control.standing_desk_mode,
         serial_connected: control.serial_connected,
         serial_release_requested: control.serial_release_requested,
         display_connected: control.display_connected,
@@ -87,6 +88,20 @@ pub async fn set_mode(
     let mut control = state.write().await;
     control.mode = request.mode;
     tracing::info!(mode = %request.mode, "Mode changed via API");
+    Json(SuccessResponse::ok())
+}
+
+/// POST /api/standing-desk - Enable/disable standing desk mode
+pub async fn set_standing_desk(
+    State(state): State<SharedState>,
+    Json(request): Json<StandingDeskRequest>,
+) -> Json<SuccessResponse> {
+    let mut control = state.write().await;
+    control.standing_desk_mode = request.enabled;
+    tracing::info!(
+        enabled = request.enabled,
+        "Standing desk mode changed via API"
+    );
     Json(SuccessResponse::ok())
 }
 
@@ -289,9 +304,7 @@ pub async fn set_serial_config(
     let mut control = state.write().await;
 
     // Update explicit_port (empty string becomes None for auto-discovery)
-    control.config.serial.explicit_port = request
-        .explicit_port
-        .filter(|s| !s.is_empty());
+    control.config.serial.explicit_port = request.explicit_port.filter(|s| !s.is_empty());
 
     // Save to file
     if let Err(e) = control.config.save(&control.config_path) {

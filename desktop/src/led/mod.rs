@@ -6,6 +6,7 @@
 mod assembly;
 mod brightness;
 mod edge_colors;
+mod masking;
 mod protocol;
 mod rgb;
 mod strip;
@@ -18,6 +19,7 @@ pub use strip::{Direction, Edge, StartCorner, StripConfig};
 // Public functions
 pub use assembly::assemble_leds;
 pub use brightness::apply_brightness;
+pub use masking::apply_standing_desk_mask;
 pub use protocol::{create_payload, is_zero_frame, START_BYTE};
 
 // Type alias for backwards compatibility with config

@@ -18,6 +18,8 @@ pub struct ControlState {
     pub brightness: f32,
     /// Solid color when in Solid mode
     pub solid_color: RGB,
+    /// Standing desk mode - disables top LEDs and upper side LEDs to reduce glare
+    pub standing_desk_mode: bool,
     /// Whether the serial connection to microcontroller is active
     pub serial_connected: bool,
     /// Whether the user requested to release the serial port (for firmware updates)
@@ -38,6 +40,7 @@ impl ControlState {
             mode: Mode::Ambilight,
             brightness: 1.0,
             solid_color: RGB::new(255, 255, 255),
+            standing_desk_mode: false,
             serial_connected: false,
             serial_release_requested: false,
             display_connected: false,

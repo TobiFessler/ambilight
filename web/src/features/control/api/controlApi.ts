@@ -46,6 +46,14 @@ export const controlApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Status"],
     }),
+    setStandingDesk: builder.mutation<SuccessResponse, { enabled: boolean }>({
+      query: (body) => ({
+        url: "/standing-desk",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Status"],
+    }),
     releaseSerial: builder.mutation<SuccessResponse, void>({
       query: () => ({
         url: "/serial/release",
@@ -69,6 +77,7 @@ export const {
   useSetBrightnessMutation,
   useSetSolidColorMutation,
   useSetModeMutation,
+  useSetStandingDeskMutation,
   useReleaseSerialMutation,
   useAcquireSerialMutation,
 } = controlApi

@@ -26,6 +26,7 @@ export {
   Sun as BrightnessIcon,
   Palette as ColorIcon,
   Lightbulb as SolidModeIcon,
+  PersonStanding as StandingDeskIcon,
 
   // LED Configuration
   RotateCw as RotateCwIcon,

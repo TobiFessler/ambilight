@@ -12,6 +12,7 @@ pub struct StatusResponse {
     pub mode: Mode,
     pub brightness: f32,
     pub solid_color: ColorResponse,
+    pub standing_desk_mode: bool,
     pub serial_connected: bool,
     pub serial_release_requested: bool,
     pub display_connected: bool,
@@ -49,6 +50,12 @@ pub struct SolidColorRequest {
 #[derive(Debug, Deserialize)]
 pub struct ModeRequest {
     pub mode: Mode,
+}
+
+/// Request for POST /api/standing-desk
+#[derive(Debug, Deserialize)]
+pub struct StandingDeskRequest {
+    pub enabled: bool,
 }
 
 /// Generic success response

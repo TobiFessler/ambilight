@@ -11,6 +11,7 @@ export interface StatusResponse {
   serial_connected: boolean
   serial_release_requested: boolean
   display_connected: boolean
+  standing_desk_mode: boolean
 }
 
 // Generic responses

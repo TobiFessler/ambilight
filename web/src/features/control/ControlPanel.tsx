@@ -14,6 +14,7 @@ import {
 import { Disableable } from "@/components/shared/Disableable"
 import { useGetStatusQuery } from "./api/controlApi"
 import { PowerToggle } from "./components/PowerToggle"
+import { StandingDeskToggle } from "./components/StandingDeskToggle"
 import { BrightnessSlider } from "./components/BrightnessSlider"
 import { ColorPicker } from "./components/ColorPicker"
 import { ModeSelector } from "./components/ModeSelector"
@@ -112,6 +113,8 @@ export function ControlPanel({ onOpenConfig }: ControlPanelProps) {
           enabled={statusData.enabled}
           serialReleaseRequested={statusData.serial_release_requested}
         />
+
+        <StandingDeskToggle enabled={statusData.standing_desk_mode} />
 
         <Disableable disabled={disabled}>
           <ModeSelector mode={statusData.mode} disabled={disabled} />

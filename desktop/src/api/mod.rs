@@ -41,6 +41,7 @@ pub async fn start_server(host: &str, port: u16, state: SharedState) -> anyhow::
         .route("/api/brightness", post(handlers::set_brightness))
         .route("/api/solid-color", post(handlers::set_solid_color))
         .route("/api/mode", post(handlers::set_mode))
+        .route("/api/standing-desk", post(handlers::set_standing_desk))
         // Configuration
         .route("/api/config/leds", get(handlers::get_leds_config))
         .route("/api/config/leds", post(handlers::set_leds_config))

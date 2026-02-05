@@ -14,7 +14,9 @@ use crate::capture::ScreenCapture;
 use crate::config::{Config, ControllerConfig, LedsConfig};
 use crate::display_monitor::DisplayMonitor;
 use crate::error::CaptureError;
-use crate::led::{apply_brightness, assemble_leds, create_payload, is_zero_frame, RGB};
+use crate::led::{
+    apply_brightness, apply_standing_desk_mask, assemble_leds, create_payload, is_zero_frame, RGB,
+};
 use crate::serial::SerialConnection;
 use crate::state::{Mode, SharedState};
 
@@ -102,6 +104,7 @@ impl Controller {
             let mode = control.mode;
             let brightness = control.brightness;
             let solid_color = control.solid_color;
+            let standing_desk_mode = control.standing_desk_mode;
             let serial_release_requested = control.serial_release_requested;
             drop(control);
 
@@ -111,7 +114,8 @@ impl Controller {
                 self.serial = None;
                 self.state.serial_state = SerialState::Disconnected;
                 let display_connected = self.display_monitor.check_connected();
-                self.update_connection_status(false, display_connected).await;
+                self.update_connection_status(false, display_connected)
+                    .await;
             }
 
             // Handle power off: send black to LEDs immediately
@@ -170,6 +174,12 @@ impl Controller {
                 }
             };
             let capture_duration = capture_start.elapsed();
+
+            // Apply standing desk mask before assembly if enabled
+            let mut edges = edges;
+            if standing_desk_mode {
+                apply_standing_desk_mask(&mut edges, 8);
+            }
 
             // Process frame: assemble LEDs and apply brightness
             let mut leds = match mode {
